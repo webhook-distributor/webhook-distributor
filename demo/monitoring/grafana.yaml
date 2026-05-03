@@ -1,0 +1,416 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: monitoring
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        url: http://prometheus.monitoring.svc.cluster.local:9090
+        isDefault: true
+        editable: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: monitoring
+data:
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        folder: ""
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-nats
+  namespace: monitoring
+data:
+  nats-overview.json: |
+    {
+      "title": "NATS / JetStream — Demo Overview",
+      "uid": "nats-demo-overview",
+      "tags": ["nats", "jetstream", "demo"],
+      "schemaVersion": 38,
+      "time": { "from": "now-10m", "to": "now" },
+      "refresh": "5s",
+      "graphTooltip": 1,
+      "templating": {
+        "list": [
+          {
+            "name": "demo",
+            "label": "Demo",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "definition": "label_values(gnatsd_varz_connections, demo)",
+            "query": "label_values(gnatsd_varz_connections, demo)",
+            "includeAll": true,
+            "multi": true,
+            "current": { "text": "All", "value": "$__all" },
+            "hide": 0,
+            "refresh": 2,
+            "sort": 1
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1, "type": "row", "title": "Message Throughput",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+          "collapsed": false
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "Messages In / sec",
+          "description": "Rate of messages published to each NATS/JetStream server",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "rate(gnatsd_varz_in_msgs{demo=~\"$demo\"}[30s])",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "mps",
+              "custom": { "lineWidth": 2, "fillOpacity": 10 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "Messages Out / sec",
+          "description": "Rate of messages delivered to subscribers",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "rate(gnatsd_varz_out_msgs{demo=~\"$demo\"}[30s])",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "mps",
+              "custom": { "lineWidth": 2, "fillOpacity": 10 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "Throughput — Bytes In / sec",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "rate(gnatsd_varz_in_bytes{demo=~\"$demo\"}[30s])",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": { "lineWidth": 2, "fillOpacity": 10 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Throughput — Bytes Out / sec",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "rate(gnatsd_varz_out_bytes{demo=~\"$demo\"}[30s])",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": { "lineWidth": 2, "fillOpacity": 10 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 10, "type": "row", "title": "Connections",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 },
+          "collapsed": false
+        },
+        {
+          "id": 11,
+          "type": "stat",
+          "title": "Active Connections",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 18 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_varz_connections{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 10 },
+                  { "color": "red", "value": 100 }
+                ]
+              }
+            }
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "colorMode": "background" }
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Active Connections over time",
+          "gridPos": { "h": 4, "w": 18, "x": 6, "y": 18 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_varz_connections{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }
+          },
+          "options": { "tooltip": { "mode": "multi" } }
+        },
+        {
+          "id": 20, "type": "row", "title": "JetStream — Persistence",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+          "collapsed": false
+        },
+        {
+          "id": 21,
+          "type": "timeseries",
+          "title": "Messages Stored in JetStream",
+          "description": "Total messages currently persisted across all streams. Rises as messages arrive, drops as consumers ack them.",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_messages{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": { "lineWidth": 2, "fillOpacity": 15 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 22,
+          "type": "timeseries",
+          "title": "Bytes Stored in JetStream",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 23 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_bytes{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": { "lineWidth": 2, "fillOpacity": 15 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        },
+        {
+          "id": 30, "type": "row", "title": "JetStream — Streams & Consumers",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+          "collapsed": false
+        },
+        {
+          "id": 31,
+          "type": "stat",
+          "title": "Streams",
+          "description": "Number of JetStream streams. In demo 5 this grows as new app-instances are registered.",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 32 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_streams{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+            }
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" }
+        },
+        {
+          "id": 32,
+          "type": "stat",
+          "title": "Consumers",
+          "description": "Number of active JetStream consumers (one per forwarder instance).",
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 32 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_consumers{demo=~\"$demo\"}",
+              "legendFormat": "{{demo}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+            }
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" }
+        },
+        {
+          "id": 33,
+          "type": "timeseries",
+          "title": "Streams & Consumers over time",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_streams{demo=~\"$demo\"}",
+              "legendFormat": "streams — {{demo}}",
+              "refId": "A"
+            },
+            {
+              "expr": "gnatsd_jsz_consumers{demo=~\"$demo\"}",
+              "legendFormat": "consumers — {{demo}}",
+              "refId": "B"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "short", "custom": { "lineWidth": 2 } }
+          },
+          "options": { "tooltip": { "mode": "multi" } }
+        },
+        {
+          "id": 40, "type": "row", "title": "Demo 5 — Dynamic Subjects Detail",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 40 },
+          "collapsed": false
+        },
+        {
+          "id": 41,
+          "type": "timeseries",
+          "title": "Messages Stored per Subject (demo 5)",
+          "description": "Each line is a unique stripe.webhooks.<app-instance> subject. Watch new subjects appear as the load test runs.",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 41 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "gnatsd_jsz_stream_num_msgs{demo=\"5-dynamic-subjects\"}",
+              "legendFormat": "{{stream_name}}",
+              "refId": "A"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": { "lineWidth": 2, "fillOpacity": 5 }
+            }
+          },
+          "options": { "tooltip": { "mode": "multi", "sort": "desc" } }
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:10.4.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: "Admin"
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "true"
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: "/var/lib/grafana/dashboards/nats-overview.json"
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboards
+              mountPath: /var/lib/grafana/dashboards
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana-datasources
+        - name: dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        - name: dashboards
+          configMap:
+            name: grafana-dashboard-nats
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000

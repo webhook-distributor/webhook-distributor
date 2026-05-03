@@ -1,0 +1,29 @@
+# Bench pod: exec into this pod to run nats bench --js commands.
+# Example: nats bench bench.test --js --msgs 18000 --size 10240 --pub 1 --sub 1
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats-tester
+  namespace: demo-jetstream-scale
+  labels:
+    app: nats-tester
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats-tester
+  template:
+    metadata:
+      labels:
+        app: nats-tester
+    spec:
+      containers:
+        - name: publisher
+          image: natsio/nats-box:latest
+          env:
+            - name: NATS_URL
+              value: "nats://jetstream:4222"
+          command:
+            - /bin/sh
+            - -c
+            - "sleep infinity"

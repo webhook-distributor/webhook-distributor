@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: webhook-sensor
+  namespace: argo-events
+spec:
+  dependencies:
+    - name: webhook-dep
+      eventSourceName: webhook
+      eventName: example
+  triggers:
+    - template:
+        name: webhook-pod-trigger
+        k8s:
+          operation: create
+          source:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata:
+                generateName: webhook-triggered-pod-
+                namespace: argo-events
+                labels:
+                  app: webhook-triggered
+              spec:
+                containers:
+                  - name: main
+                    image: alpine:3.19
+                    command:
+                      - sh
+                      - -c
+                      - |
+                        echo "=== Webhook Event Received ===" && \
+                        echo "Event body:" && \
+                        echo "$EVENT_BODY" && \
+                        echo "===========================" && \
+                        sleep 30
+                    env:
+                      - name: EVENT_BODY
+                        value: ""
+                restartPolicy: Never
+          parameters:
+            - src:
+                dependencyName: webhook-dep
+                dataKey: body
+              dest: spec.containers.0.env.0.value

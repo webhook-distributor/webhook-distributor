@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Sensor
+metadata:
+  name: webhook
+  namespace: argo-events
+spec:
+  template:
+    serviceAccountName: default
+  dependencies:
+    - name: stripe-dep
+      eventSourceName: webhook
+      eventName: stripe-event
+  triggers:
+    - template:
+        name: http-trigger
+        http:
+          url: http://echo-server.argo-events.svc.cluster.local:8080
+          method: POST
+          payload:
+            - src:
+                dependencyName: stripe-dep
+                dataKey: body
+              dest: payload
+          headers:
+            Content-Type: "application/json"

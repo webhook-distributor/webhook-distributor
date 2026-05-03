@@ -1,0 +1,76 @@
+# Two forwarder instances demonstrating subject-based environment routing.
+# forwarder-test consumes stripe.webhooks.test → forwards to echo-test
+# forwarder-live consumes stripe.webhooks.live → forwards to echo-live
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forwarder-test
+  namespace: demo-jetstream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forwarder-test
+  template:
+    metadata:
+      labels:
+        app: forwarder-test
+    spec:
+      containers:
+        - name: forwarder
+          image: webhook-forwarder:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: NATS_STREAM
+              value: "webhooks"
+            - name: NATS_SUBJECT
+              value: "stripe.webhooks.test"
+            - name: SERVICE_NAME
+              value: "demo"
+            - name: APP_INSTANCE
+              value: "test"
+            - name: FORWARD_WEBHOOKS_TO_URLS
+              value: "http://echo-test:8080"
+            - name: PORT
+              value: "8080"
+            - name: MAX_RETRIES
+              value: "3"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forwarder-live
+  namespace: demo-jetstream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forwarder-live
+  template:
+    metadata:
+      labels:
+        app: forwarder-live
+    spec:
+      containers:
+        - name: forwarder
+          image: webhook-forwarder:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: NATS_STREAM
+              value: "webhooks"
+            - name: NATS_SUBJECT
+              value: "stripe.webhooks.live"
+            - name: SERVICE_NAME
+              value: "demo"
+            - name: APP_INSTANCE
+              value: "live"
+            - name: FORWARD_WEBHOOKS_TO_URLS
+              value: "http://echo-live:8080"
+            - name: PORT
+              value: "8080"
+            - name: MAX_RETRIES
+              value: "3"

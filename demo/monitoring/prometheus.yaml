@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+
+    scrape_configs:
+      - job_name: nats-1-nats-scale
+        static_configs:
+          - targets: ["exporter-nats-scale.monitoring.svc.cluster.local:7777"]
+        relabel_configs:
+          - target_label: demo
+            replacement: "1-nats-scale"
+
+      - job_name: nats-2-jetstream-scale
+        static_configs:
+          - targets: ["exporter-jetstream-scale.monitoring.svc.cluster.local:7777"]
+        relabel_configs:
+          - target_label: demo
+            replacement: "2-jetstream-scale"
+
+      - job_name: nats-4-webhook-distributor
+        static_configs:
+          - targets: ["exporter-webhook-distributor.monitoring.svc.cluster.local:7777"]
+        relabel_configs:
+          - target_label: demo
+            replacement: "4-webhook-distributor"
+
+      - job_name: nats-5-dynamic-subjects
+        static_configs:
+          - targets: ["exporter-dynamic-subjects.monitoring.svc.cluster.local:7777"]
+        relabel_configs:
+          - target_label: demo
+            replacement: "5-dynamic-subjects"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.51.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.retention.time=2h"
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - port: 9090
+      targetPort: 9090

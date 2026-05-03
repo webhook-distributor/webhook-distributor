@@ -1,0 +1,36 @@
+# Echo server in argo-events namespace to receive HTTP-triggered webhooks from the sensor
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-server
+  namespace: argo-events
+spec:
+  selector:
+    app: echo-server
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-server
+  namespace: argo-events
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-server
+  template:
+    metadata:
+      labels:
+        app: echo-server
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"

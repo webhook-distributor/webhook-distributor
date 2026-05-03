@@ -1,0 +1,101 @@
+# One forwarder per app-instance.
+# Each subscribes to stripe.webhooks.<app-instance-N> and forwards to its own echo server.
+# The webhook-sink creates new subjects automatically — no config change needed per new instance.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forwarder-app-instance-1
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forwarder-app-instance-1
+  template:
+    metadata:
+      labels:
+        app: forwarder-app-instance-1
+    spec:
+      containers:
+        - name: forwarder
+          image: webhook-forwarder:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: NATS_STREAM
+              value: "webhooks"
+            - name: NATS_SUBJECT
+              value: "stripe.webhooks.app-instance-1"
+            - name: SERVICE_NAME
+              value: "demo"
+            - name: APP_INSTANCE
+              value: "app-instance-1"
+            - name: FORWARD_WEBHOOKS_TO_URLS
+              value: "http://echo-app-instance-1:8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forwarder-app-instance-2
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forwarder-app-instance-2
+  template:
+    metadata:
+      labels:
+        app: forwarder-app-instance-2
+    spec:
+      containers:
+        - name: forwarder
+          image: webhook-forwarder:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: NATS_STREAM
+              value: "webhooks"
+            - name: NATS_SUBJECT
+              value: "stripe.webhooks.app-instance-2"
+            - name: SERVICE_NAME
+              value: "demo"
+            - name: APP_INSTANCE
+              value: "app-instance-2"
+            - name: FORWARD_WEBHOOKS_TO_URLS
+              value: "http://echo-app-instance-2:8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forwarder-app-instance-3
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forwarder-app-instance-3
+  template:
+    metadata:
+      labels:
+        app: forwarder-app-instance-3
+    spec:
+      containers:
+        - name: forwarder
+          image: webhook-forwarder:demo
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: NATS_STREAM
+              value: "webhooks"
+            - name: NATS_SUBJECT
+              value: "stripe.webhooks.app-instance-3"
+            - name: SERVICE_NAME
+              value: "demo"
+            - name: APP_INSTANCE
+              value: "app-instance-3"
+            - name: FORWARD_WEBHOOKS_TO_URLS
+              value: "http://echo-app-instance-3:8080"

@@ -1,0 +1,172 @@
+# One prometheus-nats-exporter deployment per NATS/JetStream server in the demos.
+# Each exporter scrapes its server's /varz + /jsz and exposes Prometheus metrics on :7777.
+# A 'demo' label is added via Prometheus relabeling in prometheus.yaml.
+#
+# Servers covered:
+#   1-nats-scale      → nats.demo-nats-scale.svc (plain NATS, no JetStream)
+#   2-jetstream-scale → jetstream.demo-jetstream-scale.svc
+#   4-webhook-distributor → nats.demo-jetstream.svc
+#   5-dynamic-subjects    → nats.demo-dynamic-subjects.svc
+#
+# If a demo is not deployed, the exporter will show connection errors in its own logs
+# but Prometheus will simply record no metrics — the dashboard panels will be empty.
+
+# ── 1-nats-scale ───────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exporter-nats-scale
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exporter-nats-scale
+  template:
+    metadata:
+      labels:
+        app: exporter-nats-scale
+    spec:
+      containers:
+        - name: exporter
+          image: natsio/prometheus-nats-exporter:latest
+          args:
+            - "-varz"
+            - "-jsz=all"
+            - "http://nats.demo-nats-scale.svc.cluster.local:8222"
+          ports:
+            - containerPort: 7777
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exporter-nats-scale
+  namespace: monitoring
+spec:
+  type: NodePort
+  selector:
+    app: exporter-nats-scale
+  ports:
+    - port: 7777
+      targetPort: 7777
+      nodePort: 30771
+---
+# ── 2-jetstream-scale ──────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exporter-jetstream-scale
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exporter-jetstream-scale
+  template:
+    metadata:
+      labels:
+        app: exporter-jetstream-scale
+    spec:
+      containers:
+        - name: exporter
+          image: natsio/prometheus-nats-exporter:latest
+          args:
+            - "-varz"
+            - "-jsz=all"
+            - "http://jetstream.demo-jetstream-scale.svc.cluster.local:8222"
+          ports:
+            - containerPort: 7777
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exporter-jetstream-scale
+  namespace: monitoring
+spec:
+  type: NodePort
+  selector:
+    app: exporter-jetstream-scale
+  ports:
+    - port: 7777
+      targetPort: 7777
+      nodePort: 30772
+---
+# ── 4-webhook-distributor ──────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exporter-webhook-distributor
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exporter-webhook-distributor
+  template:
+    metadata:
+      labels:
+        app: exporter-webhook-distributor
+    spec:
+      containers:
+        - name: exporter
+          image: natsio/prometheus-nats-exporter:latest
+          args:
+            - "-varz"
+            - "-jsz=all"
+            - "http://nats.demo-jetstream.svc.cluster.local:8222"
+          ports:
+            - containerPort: 7777
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exporter-webhook-distributor
+  namespace: monitoring
+spec:
+  type: NodePort
+  selector:
+    app: exporter-webhook-distributor
+  ports:
+    - port: 7777
+      targetPort: 7777
+      nodePort: 30773
+---
+# ── 5-dynamic-subjects ─────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exporter-dynamic-subjects
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exporter-dynamic-subjects
+  template:
+    metadata:
+      labels:
+        app: exporter-dynamic-subjects
+    spec:
+      containers:
+        - name: exporter
+          image: natsio/prometheus-nats-exporter:latest
+          args:
+            - "-varz"
+            - "-jsz=all"
+            - "http://nats.demo-dynamic-subjects.svc.cluster.local:8222"
+          ports:
+            - containerPort: 7777
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exporter-dynamic-subjects
+  namespace: monitoring
+spec:
+  type: NodePort
+  selector:
+    app: exporter-dynamic-subjects
+  ports:
+    - port: 7777
+      targetPort: 7777
+      nodePort: 30774

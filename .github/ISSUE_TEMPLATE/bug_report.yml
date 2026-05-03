@@ -1,0 +1,75 @@
+name: Bug report
+description: Report a defect so we can fix it.
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report. Please fill in as much
+        of the form below as you can — the more detail, the faster we can help.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag, commit SHA, or container image tag you are running.
+      placeholder: "v0.3.1 / abc1234 / ghcr.io/.../forwarder:latest"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal, ordered steps that reliably reproduce the issue.
+      placeholder: |
+        1. Start the forwarder with `...`
+        2. POST a payload to `...`
+        3. Observe `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, Go version (if building from source), container runtime, deployment mode, etc.
+      placeholder: |
+        - OS: Ubuntu 22.04 (x86_64)
+        - Go: 1.22.3
+        - Runtime: Docker 26.1.0
+        - Deployment: docker compose / Kubernetes / bare metal
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs / output
+      description: Paste any relevant logs, stack traces, or error output. Please redact secrets.
+      render: shell
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: I agree to follow this project's Code of Conduct.
+          required: true

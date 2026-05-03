@@ -1,0 +1,114 @@
+services:
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8222/healthz",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  webhook-sink:
+    build:
+      context: ..
+      dockerfile: zarf/docker/sink/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - NATS_URL=nats://nats:4222
+      - NATS_STREAM=test-stream
+      - NATS_SUBJECT=test.webhooks
+      - INTEGRATION_TYPE=stripe
+      - RETRY_MAX_ATTEMPTS=5
+      - RETRY_INITIAL_DELAY=1s
+      - RETRY_MAX_DELAY=10s
+      - RETRY_TIMEOUT=30s
+    depends_on:
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8080/health",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+
+  echo-server:
+    image: mendhak/http-https-echo:31
+    ports:
+      - "8082:8080"
+    environment:
+      - HTTP_PORT=8080
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8080/",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  forwarder:
+    build:
+      context: ..
+      dockerfile: zarf/docker/forwarder/Dockerfile
+    ports:
+      - "8081:8080"
+    environment:
+      - PORT=8080
+      - NATS_URL=nats://nats:4222
+      - NATS_STREAM=test-stream
+      - NATS_SUBJECT=test.webhooks.test
+      - SERVICE_NAME=test
+      - APP_INSTANCE=e2e
+      - MAX_RETRIES=3
+      - FORWARD_SSL_VERIFY=false
+      - FORWARD_TEST_STREAM_TO_URLS=http://echo-server:8080/webhook
+    depends_on:
+      nats:
+        condition: service_healthy
+      webhook-sink:
+        condition: service_healthy
+      echo-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8080/health",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s

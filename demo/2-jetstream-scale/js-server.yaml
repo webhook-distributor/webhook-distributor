@@ -1,0 +1,51 @@
+# jetstream server for scale demo - single replica, exposed via Service "jetstream"
+apiVersion: v1
+kind: Service
+metadata:
+  name: jetstream
+  namespace: demo-jetstream-scale
+  labels:
+    app: jetstream
+spec:
+  type: ClusterIP
+  ports:
+    - name: client
+      port: 4222
+      targetPort: 4222
+      protocol: TCP
+    - name: monitor
+      port: 8222
+      targetPort: 8222
+      protocol: TCP
+  selector:
+    app: jetstream
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jetstream
+  namespace: demo-jetstream-scale
+  labels:
+    app: jetstream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jetstream
+  template:
+    metadata:
+      labels:
+        app: jetstream
+    spec:
+      containers:
+        - name: jetstream
+          image: nats:latest
+          args:
+            - "-js"
+            - "-m"
+            - "8222"
+          ports:
+            - containerPort: 4222
+              name: client
+            - containerPort: 8222
+              name: monitor

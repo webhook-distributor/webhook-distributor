@@ -1,0 +1,73 @@
+# Echo servers act as the downstream services receiving forwarded webhooks.
+# Two instances simulate environment isolation: test traffic → echo-test, live traffic → echo-live.
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-test
+  namespace: demo-jetstream
+spec:
+  selector:
+    app: echo-test
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-test
+  namespace: demo-jetstream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-test
+  template:
+    metadata:
+      labels:
+        app: echo-test
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-live
+  namespace: demo-jetstream
+spec:
+  selector:
+    app: echo-live
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-live
+  namespace: demo-jetstream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-live
+  template:
+    metadata:
+      labels:
+        app: echo-live
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"

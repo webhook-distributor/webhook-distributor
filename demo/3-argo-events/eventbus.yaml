@@ -1,0 +1,10 @@
+apiVersion: argoproj.io/v1alpha1
+kind: EventBus
+metadata:
+  name: default
+  namespace: argo-events
+spec:
+  jetstream:
+    version: latest
+    replicas: 1
+    streamConfig: "replicas: 1\nmaxage: 168h\nmaxbytes: -1\nmaxmsgs: 50000\nduplicates: 300s\ndiscard: 0\nretention: 0\n"

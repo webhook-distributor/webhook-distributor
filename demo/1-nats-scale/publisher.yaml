@@ -1,0 +1,29 @@
+# Bench pod: exec into this pod to run nats bench sub (background) + nats bench pub (same subject).
+# Example: nats bench sub foo --msgs 300 --size 10240 & nats bench pub foo --msgs 300 --size 10240
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats-tester
+  namespace: demo-nats-scale
+  labels:
+    app: nats-tester
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats-tester
+  template:
+    metadata:
+      labels:
+        app: nats-tester
+    spec:
+      containers:
+        - name: publisher
+          image: natsio/nats-box:latest
+          env:
+            - name: NATS_URL
+              value: "nats://nats:4222"
+          command:
+            - /bin/sh
+            - -c
+            - "sleep infinity"

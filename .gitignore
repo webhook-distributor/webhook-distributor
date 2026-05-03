@@ -1,0 +1,41 @@
+# Go build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+
+# Bare binary names produced by `go build`
+sink
+forwarder
+e2e/e2e.test
+
+# Coverage
+coverage.out
+coverage.html
+
+# Vendored deps (not used, but guard against accidental checkin)
+vendor/
+
+# Build artifacts
+dist/
+bin/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,109 @@
+# Three echo servers — one per app-instance used in the demo
+# Each forwarder delivers to its own echo server so you can verify isolation
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-app-instance-1
+  namespace: demo-dynamic-subjects
+spec:
+  selector:
+    app: echo-app-instance-1
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-app-instance-1
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-app-instance-1
+  template:
+    metadata:
+      labels:
+        app: echo-app-instance-1
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-app-instance-2
+  namespace: demo-dynamic-subjects
+spec:
+  selector:
+    app: echo-app-instance-2
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-app-instance-2
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-app-instance-2
+  template:
+    metadata:
+      labels:
+        app: echo-app-instance-2
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-app-instance-3
+  namespace: demo-dynamic-subjects
+spec:
+  selector:
+    app: echo-app-instance-3
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-app-instance-3
+  namespace: demo-dynamic-subjects
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-app-instance-3
+  template:
+    metadata:
+      labels:
+        app: echo-app-instance-3
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:31
+          ports:
+            - containerPort: 8080
+          env:
+            - name: HTTP_PORT
+              value: "8080"

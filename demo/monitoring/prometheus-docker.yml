@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # NATS exporters run in k8s (monitoring namespace), exposed via NodePort on localhost
+  - job_name: nats-1-nats-scale
+    static_configs:
+      - targets: ["host.docker.internal:30771"]
+    relabel_configs:
+      - target_label: demo
+        replacement: "1-nats-scale"
+
+  - job_name: nats-2-jetstream-scale
+    static_configs:
+      - targets: ["host.docker.internal:30772"]
+    relabel_configs:
+      - target_label: demo
+        replacement: "2-jetstream-scale"
+
+  - job_name: nats-4-webhook-distributor
+    static_configs:
+      - targets: ["host.docker.internal:30773"]
+    relabel_configs:
+      - target_label: demo
+        replacement: "4-webhook-distributor"
+
+  - job_name: nats-5-dynamic-subjects
+    static_configs:
+      - targets: ["host.docker.internal:30774"]
+    relabel_configs:
+      - target_label: demo
+        replacement: "5-dynamic-subjects"
